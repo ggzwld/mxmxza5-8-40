@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getHotelDisplayOffersForManagement, getHotelOffersForManagement, getHotelRewards, getPublicHotelOffers, getPublicHotelDisplayOffers, resolveRequestHotelTenant } from "./hotelTenant.js";
 
 const organizationId = "1665de0b-1848-4862-940f-4dcc02b30a2b";
+const vercelPreviewOrganizationId = "1eb1ae99-b830-4915-95c4-e3a3eeed0119";
 const request = { hostname: "abc123.projects.builder.my" } as Parameters<typeof resolveRequestHotelTenant>[0];
 
 afterEach(() => {
@@ -10,17 +11,17 @@ afterEach(() => {
 });
 
 describe("resolveRequestHotelTenant", () => {
-  it("uses the configured tenant for deployed Vercel preview hosts", async () => {
+  it.each(["preview", "production"] as const)("uses the configured tenant for Vercel hosts in %s", async (vercelEnvironment) => {
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("VERCEL_ENV", vercelEnvironment);
     vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
     vi.stubEnv("VITE_SUPABASE_ANON_KEY", "anon-key");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
-    vi.stubEnv("VERCEL_PREVIEW_TENANT_ORGANIZATION_ID", organizationId);
+    vi.stubEnv("VERCEL_PREVIEW_TENANT_ORGANIZATION_ID", vercelPreviewOrganizationId);
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
-      expect(String(input)).toContain(`organization_id=eq.${organizationId}`);
+      expect(String(input)).toContain(`organization_id=eq.${vercelPreviewOrganizationId}`);
       return new Response(JSON.stringify([{
-        organization_id: organizationId,
+        organization_id: vercelPreviewOrganizationId,
         display_name: "MisuriStay",
         logo_url: null,
         primary_color: null,
@@ -37,11 +38,11 @@ describe("resolveRequestHotelTenant", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const tenant = await resolveRequestHotelTenant({
-      hostname: "deployment-branch.vercel.app",
+      hostname: "mxmxza5-8-40.vercel.app",
     } as Parameters<typeof resolveRequestHotelTenant>[0]);
 
-    expect(tenant.organizationId).toBe(organizationId);
-    expect(tenant.domain).toBe("deployment-branch.vercel.app");
+    expect(tenant.organizationId).toBe(vercelPreviewOrganizationId);
+    expect(tenant.domain).toBe("mxmxza5-8-40.vercel.app");
   });
 });
 

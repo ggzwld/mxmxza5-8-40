@@ -83,13 +83,13 @@ export const resolveRequestHotelTenant = async (request: Request): Promise<Resol
     || hostname === "localhost"
     || hostname === "127.0.0.1"
     || hostname === "::1";
-  const vercelPreviewTenantEnabled = process.env.VERCEL_ENV === "preview"
+  const vercelTenantOverrideEnabled = (process.env.VERCEL_ENV === "preview" || process.env.VERCEL_ENV === "production")
     && isVercelPreviewHost
     && Boolean(vercelPreviewOrganizationId);
   const builderPreviewTenantEnabled = process.env.NODE_ENV === "development"
     && isBuilderPreviewHost
     && Boolean(builderPreviewOrganizationId);
-  const previewOrganizationId = vercelPreviewTenantEnabled
+  const previewOrganizationId = vercelTenantOverrideEnabled
     ? vercelPreviewOrganizationId
     : builderPreviewTenantEnabled ? builderPreviewOrganizationId : undefined;
   if (previewOrganizationId) {
