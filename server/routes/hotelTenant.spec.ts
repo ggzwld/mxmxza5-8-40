@@ -9,6 +9,42 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("resolveRequestHotelTenant", () => {
+  it("uses the configured tenant for deployed Vercel preview hosts", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("VITE_SUPABASE_ANON_KEY", "anon-key");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
+    vi.stubEnv("VERCEL_PREVIEW_TENANT_ORGANIZATION_ID", organizationId);
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      expect(String(input)).toContain(`organization_id=eq.${organizationId}`);
+      return new Response(JSON.stringify([{
+        organization_id: organizationId,
+        display_name: "MisuriStay",
+        logo_url: null,
+        primary_color: null,
+        accent_color: null,
+        contact_phone: null,
+        contact_email: null,
+        contact_address: null,
+        staff_contact_phone: null,
+        staff_contact_email: null,
+        staff_contact_address: null,
+        books_organizations: null,
+      }]), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const tenant = await resolveRequestHotelTenant({
+      hostname: "deployment-branch.vercel.app",
+    } as Parameters<typeof resolveRequestHotelTenant>[0]);
+
+    expect(tenant.organizationId).toBe(organizationId);
+    expect(tenant.domain).toBe("deployment-branch.vercel.app");
+  });
+});
+
 describe("getHotelRewards", () => {
   it("loads only the authenticated user's rewards for the resolved hotel", async () => {
     vi.stubEnv("NODE_ENV", "development");
